@@ -62,5 +62,9 @@ export class InputController {
             (this._previousAction & action) === 0;
     }
 
+    public getActions(): number {
+        return this._currentAction;
+    }
+
 
 }
