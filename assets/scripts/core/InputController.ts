@@ -10,8 +10,8 @@ export enum KeyAction {
 
 export class InputController {
 
-    private _previousAction: KeyAction = KeyAction.NONE;
     private _currentAction: KeyAction = KeyAction.NONE;
+    private _justPressed: KeyAction = KeyAction.NONE;
     private _onKeyDownBound = (e: EventKeyboard) => this.onKeyDown(e);
     private _onKeyUpBound = (e: EventKeyboard) => this.onKeyUp(e);
 
@@ -26,12 +26,12 @@ export class InputController {
     }
 
     private onKeyDown(event: EventKeyboard) {
-        this._previousAction = this._currentAction;
-        this._currentAction |= this.keyToAction(event.keyCode);
+        const action = this.keyToAction(event.keyCode);
+        this._currentAction |= action;
+        this._justPressed |= action;
     }
 
     private onKeyUp(event: EventKeyboard) {
-        this._previousAction = this._currentAction;
         this._currentAction &= ~this.keyToAction(event.keyCode);
     }
 
@@ -53,13 +53,18 @@ export class InputController {
         }
     }
 
+    /** clear justPressed after each frame, so that isJustPressed only returns true for the first frame the key is pressed.
+     */
+    public tick() {
+        this._justPressed = KeyAction.NONE;
+    }
+
     public hasAction(action: KeyAction): boolean {
         return (this._currentAction & action) !== 0;
     }
 
     public isJustPressed(action: KeyAction): boolean {
-        return (this._currentAction & action) !== 0 &&
-            (this._previousAction & action) === 0;
+        return (this._justPressed & action) !== 0;
     }
 
     public getActions(): number {
