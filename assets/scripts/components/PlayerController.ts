@@ -2,6 +2,7 @@ import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType,
 import { InputController, KeyAction } from "../core/InputController";
 import { PlayerConfig } from "./PlayerConfig";
 import { PlayerPhysics } from "../core/PlayerPhysics";
+import { PlayerAnimator } from "./PlayerAnimator";
 const { ccclass, property } = _decorator;
 
 @ccclass("PlayerController")
@@ -22,10 +23,8 @@ export class PlayerController extends Component {
     @property(BoxCollider2D)
     boxCollider: BoxCollider2D | null = null;
 
-    /*
     @property(PlayerAnimator)
-    playerAnimator: PlayerAnimator = null;
-    */
+    playerAnimator: PlayerAnimator | null = null;
 
     onLoad() {
         if (!this.playerConfig) {
@@ -54,7 +53,15 @@ export class PlayerController extends Component {
         const isJustJump = this.inputController.isJustPressed(KeyAction.JUMP);
 
         this.playerPhysics.update(dt, actions, isGrounded, isJustJump);
-        this.rigidBody.linearVelocity = new Vec2(this.playerPhysics.getVx, this.playerPhysics.getVy);
+
+        const vx = this.playerPhysics.getVx;
+        const vy = this.playerPhysics.getVy;
+
+        this.rigidBody.linearVelocity = new Vec2(vx, vy);
+
+        if (this.playerAnimator) {
+            this.playerAnimator.tick(vx, vy, isGrounded);
+        }
         this.inputController.tick();
     }
 
