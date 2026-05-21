@@ -28,10 +28,16 @@ export class EnemyBase extends Component {
     }
 
     update(_dt: number) {
-        if (this._isDead || !this.rigidBody) return;
+        if (!this.rigidBody) return;
+        if (this._isDead) {
+            this.rigidBody.linearVelocity = Vec2.ZERO;
+            return;
+        }
 
         const vy = this.rigidBody.linearVelocity.y;
-        this.rigidBody.linearVelocity = new Vec2(this._moveDir * this.moveSpeed, vy);
+        const vx = this._moveDir * this.moveSpeed;
+
+        this.rigidBody.linearVelocity = new Vec2(vx, vy);
     }
 
     onDestroy() {
@@ -55,6 +61,12 @@ export class EnemyBase extends Component {
 
             if (player.isInvincible && normal.y >= -0.5) {
                 contact.disabled = true;
+            }
+            else if (normal.y >= -0.5) {
+                const player = otherCollider.node.getComponent(PlayerController);
+                if (player) {
+                    player.takeDamage();
+                }
             }
         }
     }
@@ -82,20 +94,19 @@ export class EnemyBase extends Component {
             }
 
             const normal = contact.getWorldManifold().normal;
+            console.log(`[Goomba] contact with player. Normal: (${normal.x.toFixed(2)}, ${normal.y.toFixed(2)})`);
 
             if (normal.y < -0.5) {
                 player.onStompEnemy();
                 this.onStomped();
-            } else {
-                if (!player.isInvincible) {
-                    player.takeDamage();
-                }
             }
         }
     }
 
     protected onStomped(): void {
         this._isDead = true;
+
+
         if (this.rigidBody) {
             this.rigidBody.linearVelocity = Vec2.ZERO;
         }

@@ -28,14 +28,19 @@
       {
         "index": 4,
         "name": "Invicible"
+      },
+      {
+        "index": 5,
+        "name": "Item"
       }
     ],
     "collisionMatrix": {
       "0": 24,
-      "1": 30,
+      "1": 62,
       "2": 14,
-      "3": 7,
-      "4": 3
+      "3": 39,
+      "4": 35,
+      "5": 26
     }
   },
   "custom_joint_texture_layouts": []

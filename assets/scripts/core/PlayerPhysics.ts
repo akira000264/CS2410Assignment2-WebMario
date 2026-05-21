@@ -7,6 +7,7 @@ export class PlayerPhysics {
     private vy: number = 0;
     private jumpHoldTime: number = 0;
     private _stompRequested: boolean = false;
+    private _bumpBackRequested: boolean = false;
 
     constructor(ctx: PlayerConfig) {
         this.playerConfig = ctx;
@@ -64,6 +65,12 @@ export class PlayerPhysics {
             this._stompRequested = false;
         }
 
+        if (this._bumpBackRequested) {
+            this.vy = this.playerConfig.maxFallSpeed * 0.05;
+            this.jumpHoldTime = 0;
+            this._bumpBackRequested = false;
+        }
+
         // clamp
         this.vy = Math.max(this.vy, this.playerConfig.maxFallSpeed);
 
@@ -84,6 +91,10 @@ export class PlayerPhysics {
 
     public requestStomp(): void {
         this._stompRequested = true;
+    }
+
+    public requestBumpBack(): void {
+        this._bumpBackRequested = true;
     }
 
 }

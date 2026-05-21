@@ -1,4 +1,4 @@
-import { _decorator, Animation } from "cc";
+import { _decorator, Animation, IPhysics2DContact } from "cc";
 import { EnemyBase } from "./EnemyBase";
 const { ccclass, property } = _decorator;
 
@@ -34,6 +34,7 @@ export class Goomba extends EnemyBase {
         if (this.rigidBody) {
             this.rigidBody.linearVelocity.x = 0;
         }
+
         if (this.animation) {
             this.animation.play("dead");
             this.scheduleOnce(() => {

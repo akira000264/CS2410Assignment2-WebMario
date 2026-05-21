@@ -4,4 +4,5 @@ export const PHYSICS_GROUP = {
     ENEMY: 1 << 2,
     PLAYER: 1 << 3,
     INVINCIBLE: 1 << 4,
+    ITEM: 1 << 5
 };

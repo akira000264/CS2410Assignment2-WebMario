@@ -52,9 +52,9 @@ export class PlayerController extends Component {
         this.updateBox(this.playerAnimator ? this.playerAnimator.curPlayerState : PlayerState.SMALL);
 
         //just for test
-        this.scheduleOnce(() => {
-            this.changePlayerState(PlayerState.BIG);
-        }, 5);
+        // this.scheduleOnce(() => {
+        //     this.changePlayerState(PlayerState.BIG);
+        // }, 5);
     }
 
     update(dt: number) {
@@ -98,10 +98,18 @@ export class PlayerController extends Component {
         const worldManifold = contact.getWorldManifold();
         const normal = worldManifold.normal;
         console.log("Normal:", normal.x, normal.y);
-        if (normal.y < -0.5 && otherCollider.group === PHYSICS_GROUP.GROUND) {
-            if (!this.isGrounded) this._groundContactCount++;
-            this._isGrounded = true;
-            console.log("Grounded! Contact count: " + this._groundContactCount);
+        const isColliderA = (selfCollider === contact.colliderA);
+        const resolvedNormal = isColliderA ? normal : normal.clone().multiplyScalar(-1);
+        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+            console.log("Contact with ground. Resolved normal:", resolvedNormal.x, resolvedNormal.y);
+            if (resolvedNormal.y < -0.5) {
+                if (!this.isGrounded) this._groundContactCount++;
+                this._isGrounded = true;
+                console.log("Grounded! Contact count: " + this._groundContactCount);
+            }
+            if (resolvedNormal.y > 0.5) {
+                this.handleBumpCeiling();
+            }
         }
     }
 
@@ -144,6 +152,13 @@ export class PlayerController extends Component {
         }
         else if (state === PlayerState.SMALL) {
             this.changePlayerState(PlayerState.DEAD);
+        }
+
+    }
+
+    private handleBumpCeiling(): void {
+        if (this.playerPhysics) {
+            this.playerPhysics.requestBumpBack();
         }
 
     }
