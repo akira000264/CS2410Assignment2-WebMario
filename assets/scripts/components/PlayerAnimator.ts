@@ -5,8 +5,17 @@ export enum PlayerAnimState {
     IDLE = "idle",
     WALK = "walk",
     JUMP = "jump",
+    BIG_IDLE = "bigIdle",
+    BIG_WALK = "bigWalk",
+    BIG_JUMP = "bigJump",
+    DEAD = "dead"
 }
 
+export enum PlayerState {
+    DEAD,
+    SMALL,
+    BIG
+}
 
 @ccclass("PlayerAnimator")
 export class PlayerAnimator extends Component {
@@ -15,6 +24,7 @@ export class PlayerAnimator extends Component {
 
     private playerNode: Node | null = null;
 
+    private _curPlayerState: PlayerState = PlayerState.SMALL;
     private _curState: PlayerAnimState = PlayerAnimState.IDLE;
 
     private walkThreshold: number = 0.5;
@@ -25,11 +35,32 @@ export class PlayerAnimator extends Component {
             console.warn("PlayerAnimator: Animation component is not assigned.");
         }
         this.playerNode = this.animation.node;
+
+        const allClips = this.animation.clips;
+
+        allClips.forEach(clip => {
+            if (clip) {
+                console.log("動畫名稱:", clip.name);
+            }
+        });
+
     }
 
     public tick(vx: number, _vy: number, isGrounded: boolean): void {
         this.updateFlip(vx);
         this.updateState(vx, isGrounded);
+    }
+
+    public playHit(): void {
+        if (!this.animation) {
+            console.warn("PlayerAnimator: Animation component is not assigned.");
+            return;
+        }
+
+    }
+
+    get curPlayerState(): PlayerState {
+        return this._curPlayerState;
     }
 
     private updateFlip(vx: number) {
@@ -43,15 +74,39 @@ export class PlayerAnimator extends Component {
         }
     }
 
+    public changePlayerState(newState: PlayerState): void {
+        if (newState === this._curPlayerState) return;
+        this._curPlayerState = newState;
+    }
 
     private determineState(vx: number, isGrounded: boolean): PlayerAnimState {
+        if (this._curPlayerState === PlayerState.DEAD) {
+            return PlayerAnimState.DEAD;
+        }
+
         if (!isGrounded) {
-            return PlayerAnimState.JUMP;
+            switch (this._curPlayerState) {
+                case PlayerState.SMALL:
+                    return PlayerAnimState.JUMP;
+                case PlayerState.BIG:
+                    return PlayerAnimState.BIG_JUMP;
+            }
         }
         if (Math.abs(vx) > this.walkThreshold) {
-            return PlayerAnimState.WALK;
+            switch (this._curPlayerState) {
+                case PlayerState.SMALL:
+                    return PlayerAnimState.WALK;
+                case PlayerState.BIG:
+                    return PlayerAnimState.BIG_WALK;
+            }
         }
-        return PlayerAnimState.IDLE;
+
+        switch (this._curPlayerState) {
+            case PlayerState.SMALL:
+                return PlayerAnimState.IDLE;
+            case PlayerState.BIG:
+                return PlayerAnimState.BIG_IDLE;
+        }
     }
 
     private updateState(vx: number, isGrounded: boolean): void {

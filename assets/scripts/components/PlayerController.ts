@@ -2,7 +2,7 @@ import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType,
 import { InputController, KeyAction } from "../core/InputController";
 import { PlayerConfig } from "./PlayerConfig";
 import { PlayerPhysics } from "../core/PlayerPhysics";
-import { PlayerAnimator } from "./PlayerAnimator";
+import { PlayerAnimator, PlayerState } from "./PlayerAnimator";
 const { ccclass, property } = _decorator;
 
 @ccclass("PlayerController")
@@ -13,6 +13,11 @@ export class PlayerController extends Component {
 
     private _isGrounded: boolean = false;
     private _groundContactCount: number = 0;
+
+    @property
+    private invincibleDuration: number = 1.5; // 無敵時間（秒）
+
+    private _isInvincible: boolean = false;
 
     @property(PlayerConfig)
     playerConfig: PlayerConfig | null = null;
@@ -42,6 +47,12 @@ export class PlayerController extends Component {
         }
 
         console.log("PlayerController loaded. Initial grounded state: " + this._isGrounded);
+        this.updateBox(this.playerAnimator ? this.playerAnimator.curPlayerState : PlayerState.SMALL);
+
+        //just for test
+        this.scheduleOnce(() => {
+            this.changePlayerState(PlayerState.BIG);
+        }, 5);
     }
 
     update(dt: number) {
@@ -51,6 +62,8 @@ export class PlayerController extends Component {
         const actions = this.inputController.getActions();
         const isGrounded = this.isGrounded();
         const isJustJump = this.inputController.isJustPressed(KeyAction.JUMP);
+
+        this.updateGroundState(isJustJump);
 
         this.playerPhysics.update(dt, actions, isGrounded, isJustJump);
 
@@ -86,7 +99,7 @@ export class PlayerController extends Component {
         const normal = worldManifold.normal;
         console.log("Normal:", normal.x, normal.y);
         if (normal.y < -0.5) {
-            this._groundContactCount++;
+            if (!this.isGrounded) this._groundContactCount++;
             this._isGrounded = true;
             console.log("Grounded! Contact count: " + this._groundContactCount);
         }
@@ -94,20 +107,54 @@ export class PlayerController extends Component {
 
     onEndContact(selfCollider: BoxCollider2D, otherCollider: BoxCollider2D, contact: IPhysics2DContact | null) {
         if (!contact) return;
+    }
 
-        const worldManifold = contact.getWorldManifold();
-        const normal = worldManifold.normal;
-
-        if (normal.y < -0.5) {
-            this._groundContactCount--;
-            if (this._groundContactCount <= 0) {
-                this._isGrounded = false;
-                this._groundContactCount = 0;
-            }
+    updateGroundState(justJump: boolean) {
+        if (justJump) {
+            this._groundContactCount = (this._groundContactCount > 0) ? this._groundContactCount - 1 : 0;
+            if (this._groundContactCount === 0) this._isGrounded = false;
         }
+    }
+
+    onStompEnemy() {
+        if (!this.rigidBody) return;
+        const bounceVy = this.playerConfig ? this.playerConfig.jumpInitialVel : 25;
+        this.rigidBody.linearVelocity = new Vec2(this.rigidBody.linearVelocity.x, bounceVy);
+    }
+
+    takeDamage() {
+        if (this._isInvincible) return;
+        console.log("Player takes damage!");
+        //TODO
+        this._isInvincible = true;
+        this.scheduleOnce(() => {
+            this._isInvincible = false;
+        }, this.invincibleDuration);
+    }
+
+    @property
+    smallColliderSize: Vec2 = new Vec2(14, 16);
+
+    @property
+    bigColliderSize: Vec2 = new Vec2(14, 28);
+
+    public changePlayerState(newState: PlayerState): void {
+        if (!this.playerAnimator) return;
+        this.playerAnimator.changePlayerState(newState);
+        this.updateBox(newState);
     }
 
     private isGrounded(): boolean {
         return this._isGrounded;
+    }
+
+    private updateBox(state: PlayerState): void {
+        if (!this.boxCollider) return;
+        const size = state === PlayerState.BIG
+            ? this.bigColliderSize
+            : this.smallColliderSize;
+
+        this.boxCollider.size.set(size.x, size.y);
+        this.boxCollider.apply();
     }
 }
