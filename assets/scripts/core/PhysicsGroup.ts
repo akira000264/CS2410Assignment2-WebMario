@@ -1,0 +1,7 @@
+export const PHYSICS_GROUP = {
+    DEFAULT: 1 << 0,
+    GROUND: 1 << 1,
+    ENEMY: 1 << 2,
+    PLAYER: 1 << 3,
+    INVINCIBLE: 1 << 4,
+};

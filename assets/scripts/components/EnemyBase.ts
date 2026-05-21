@@ -1,5 +1,6 @@
 import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType, IPhysics2DContact } from "cc";
 import { PlayerController } from "./PlayerController";
+import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 const { ccclass, property } = _decorator;
 
 
@@ -20,6 +21,7 @@ export class EnemyBase extends Component {
     onLoad() {
         if (this.boxCollider) {
             this.boxCollider.on(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
+            this.boxCollider.on(Contact2DType.PRE_SOLVE, this.onPreSolve, this);
         } else {
             console.warn(`${this.node.name}: BoxCollider2D is not assigned.`);
         }
@@ -38,38 +40,58 @@ export class EnemyBase extends Component {
         }
     }
 
+    protected onPreSolve(
+        selfCollider: BoxCollider2D,
+        otherCollider: BoxCollider2D,
+        contact: IPhysics2DContact | null
+    ): void {
+        if (this._isDead || !contact) return;
+
+        if (otherCollider.group === PHYSICS_GROUP.PLAYER) {
+            const player = otherCollider.node.getComponent(PlayerController);
+            if (!player) return;
+
+            const normal = contact.getWorldManifold().normal;
+
+            if (player.isInvincible && normal.y >= -0.5) {
+                contact.disabled = true;
+            }
+        }
+    }
 
     protected onBeginContact(
         selfCollider: BoxCollider2D,
         otherCollider: BoxCollider2D,
         contact: IPhysics2DContact | null
-    ) {
+    ): void {
         if (this._isDead || !contact) return;
 
-        const normal = contact.getWorldManifold().normal;
-
-        // ── 撞牆反向 ──
-        // normal.x 絕對值大 → 水平碰撞 → 反向
-        if (Math.abs(normal.x) > 0.5) {
-            this._moveDir *= -1;
+        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+            const normal = contact.getWorldManifold().normal;
+            if (Math.abs(normal.x) > 0.5) {
+                this._moveDir *= -1;
+            }
             return;
         }
 
-        // ── 與玩家互動 ──
-        const player = otherCollider.node.getComponent(PlayerController);
-        if (!player) return;
+        if (otherCollider.group === PHYSICS_GROUP.PLAYER) {
+            const player = otherCollider.node.getComponent(PlayerController);
+            if (!player) {
+                console.warn("Collided with player, but PlayerController component not found.");
+                return;
+            }
 
-        const playerY = otherCollider.node.worldPosition.y;
-        const enemyY = selfCollider.node.worldPosition.y;
-        const isStomped = playerY > enemyY + 8;   // 8px 容錯
+            const normal = contact.getWorldManifold().normal;
 
-        if (isStomped) {
-            player.onStompEnemy();
-            this.onStomped();
-        } else {
-            player.takeDamage();
+            if (normal.y < -0.5) {
+                player.onStompEnemy();
+                this.onStomped();
+            } else {
+                if (!player.isInvincible) {
+                    player.takeDamage();
+                }
+            }
         }
-
     }
 
     protected onStomped(): void {

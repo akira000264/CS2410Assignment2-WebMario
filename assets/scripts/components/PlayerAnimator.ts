@@ -1,4 +1,4 @@
-import { _decorator, Component, Animation, Node } from "cc";
+import { _decorator, Component, Animation, Node, UIOpacity } from "cc";
 const { ccclass, property } = _decorator;
 
 export enum PlayerAnimState {
@@ -29,6 +29,7 @@ export class PlayerAnimator extends Component {
 
     private walkThreshold: number = 0.5;
 
+    private _flashInterval: number = 0.1;
 
     protected onLoad(): void {
         if (!this.animation) {
@@ -57,6 +58,28 @@ export class PlayerAnimator extends Component {
             return;
         }
 
+    }
+
+    public startInvincibleEffect(): void {
+        let visible = true;
+        this.schedule(() => {
+            visible = !visible;
+            const uiOpacity = this.playerNode.getComponent(UIOpacity);
+            if (uiOpacity) {
+                uiOpacity.opacity = visible ? 255 : 0;
+            }
+
+        }, this._flashInterval);
+    }
+
+    public stopInvincibleEffect(): void {
+        this.unscheduleAllCallbacks();
+        if (this.playerNode) {
+            const uiOpacity = this.playerNode.getComponent(UIOpacity);
+            if (uiOpacity) {
+                uiOpacity.opacity = 255;
+            }
+        }
     }
 
     get curPlayerState(): PlayerState {

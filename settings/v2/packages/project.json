@@ -1,3 +1,42 @@
 {
-  "__version__": "1.0.6"
+  "__version__": "1.0.6",
+  "layer": [],
+  "sorting-layer": {
+    "layers": [
+      {
+        "id": 0,
+        "name": "default",
+        "value": 0
+      }
+    ],
+    "increaseId": 1
+  },
+  "physics": {
+    "collisionGroups": [
+      {
+        "index": 1,
+        "name": "Ground"
+      },
+      {
+        "index": 2,
+        "name": "Enemy"
+      },
+      {
+        "index": 3,
+        "name": "Player"
+      },
+      {
+        "index": 4,
+        "name": "Invicible"
+      }
+    ],
+    "collisionMatrix": {
+      "0": 24,
+      "1": 30,
+      "2": 14,
+      "3": 7,
+      "4": 3
+    }
+  },
+  "custom_joint_texture_layouts": []
 }

@@ -3,6 +3,7 @@ import { InputController, KeyAction } from "../core/InputController";
 import { PlayerConfig } from "./PlayerConfig";
 import { PlayerPhysics } from "../core/PlayerPhysics";
 import { PlayerAnimator, PlayerState } from "./PlayerAnimator";
+import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 const { ccclass, property } = _decorator;
 
 @ccclass("PlayerController")
@@ -14,8 +15,9 @@ export class PlayerController extends Component {
     private _isGrounded: boolean = false;
     private _groundContactCount: number = 0;
 
+
     @property
-    private invincibleDuration: number = 1.5; // 無敵時間（秒）
+    private invincibleDuration: number = 3.0; // 無敵時間（秒）
 
     private _isInvincible: boolean = false;
 
@@ -63,8 +65,6 @@ export class PlayerController extends Component {
         const isGrounded = this.isGrounded();
         const isJustJump = this.inputController.isJustPressed(KeyAction.JUMP);
 
-        this.updateGroundState(isJustJump);
-
         this.playerPhysics.update(dt, actions, isGrounded, isJustJump);
 
         const vx = this.playerPhysics.getVx;
@@ -98,7 +98,7 @@ export class PlayerController extends Component {
         const worldManifold = contact.getWorldManifold();
         const normal = worldManifold.normal;
         console.log("Normal:", normal.x, normal.y);
-        if (normal.y < -0.5) {
+        if (normal.y < -0.5 && otherCollider.group === PHYSICS_GROUP.GROUND) {
             if (!this.isGrounded) this._groundContactCount++;
             this._isGrounded = true;
             console.log("Grounded! Contact count: " + this._groundContactCount);
@@ -107,28 +107,58 @@ export class PlayerController extends Component {
 
     onEndContact(selfCollider: BoxCollider2D, otherCollider: BoxCollider2D, contact: IPhysics2DContact | null) {
         if (!contact) return;
-    }
+        console.log("End contact with " + otherCollider.node.name);
+        const worldManifold = contact.getWorldManifold();
+        const normal = worldManifold.normal;
 
-    updateGroundState(justJump: boolean) {
-        if (justJump) {
-            this._groundContactCount = (this._groundContactCount > 0) ? this._groundContactCount - 1 : 0;
-            if (this._groundContactCount === 0) this._isGrounded = false;
+        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+            this._groundContactCount--;
+            if (this._groundContactCount <= 0) {
+                this._isGrounded = false;
+                this._groundContactCount = 0;
+            }
         }
     }
 
-    onStompEnemy() {
-        if (!this.rigidBody) return;
-        const bounceVy = this.playerConfig ? this.playerConfig.jumpInitialVel : 25;
-        this.rigidBody.linearVelocity = new Vec2(this.rigidBody.linearVelocity.x, bounceVy);
+    updateGroundState(justJump: boolean) {
+        // if (justJump) {
+        //     this._groundContactCount = (this._groundContactCount > 0) ? this._groundContactCount - 1 : 0;
+        //     if (this._groundContactCount === 0) this._isGrounded = false;
+        // }
     }
 
-    takeDamage() {
+    onStompEnemy() {
+        if (this.playerPhysics) {
+            this.playerPhysics.requestStomp();
+        }
+    }
+
+    public takeDamage(): void {
         if (this._isInvincible) return;
-        console.log("Player takes damage!");
-        //TODO
+
+        const state = this.playerAnimator ? this.playerAnimator.curPlayerState : PlayerState.SMALL;
+
+        if (state === PlayerState.BIG) {
+            this.setInvincible();
+            this.changePlayerState(PlayerState.SMALL);
+        }
+        else if (state === PlayerState.SMALL) {
+            this.changePlayerState(PlayerState.DEAD);
+        }
+
+    }
+
+    private setInvincible(): void {
         this._isInvincible = true;
+        if (this.playerAnimator) {
+            this.playerAnimator.startInvincibleEffect();
+        }
+
         this.scheduleOnce(() => {
             this._isInvincible = false;
+            if (this.playerAnimator) {
+                this.playerAnimator.stopInvincibleEffect();
+            }
         }, this.invincibleDuration);
     }
 
@@ -138,10 +168,14 @@ export class PlayerController extends Component {
     @property
     bigColliderSize: Vec2 = new Vec2(14, 28);
 
-    public changePlayerState(newState: PlayerState): void {
+    public changePlayerState(newState: PlayerState, updateBox: boolean = true): void {
         if (!this.playerAnimator) return;
         this.playerAnimator.changePlayerState(newState);
-        this.updateBox(newState);
+        if (updateBox) this.updateBox(newState);
+    }
+
+    get isInvincible(): boolean {
+        return this._isInvincible;
     }
 
     private isGrounded(): boolean {
@@ -155,6 +189,10 @@ export class PlayerController extends Component {
             : this.smallColliderSize;
 
         this.boxCollider.size.set(size.x, size.y);
-        this.boxCollider.apply();
+        this.scheduleOnce(() => {
+            if (!this.boxCollider) return;
+            this.boxCollider.size.set(size.x, size.y);
+            this.boxCollider.apply();
+        }, 0);
     }
 }
