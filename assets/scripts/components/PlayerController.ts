@@ -15,11 +15,12 @@ export class PlayerController extends Component {
     private _isGrounded: boolean = false;
     private _groundContactCount: number = 0;
 
-
+    private _isDead: boolean = false;
     @property
     private invincibleDuration: number = 3.0; // 無敵時間（秒）
 
     private _isInvincible: boolean = false;
+    private _isHitWall: boolean = false;
 
     @property(PlayerConfig)
     playerConfig: PlayerConfig | null = null;
@@ -101,14 +102,29 @@ export class PlayerController extends Component {
         const isColliderA = (selfCollider === contact.colliderA);
         const resolvedNormal = isColliderA ? normal : normal.clone().multiplyScalar(-1);
         if (otherCollider.group === PHYSICS_GROUP.GROUND) {
-            console.log("Contact with ground. Resolved normal:", resolvedNormal.x, resolvedNormal.y);
+            console.log("Contact with " + otherCollider.node.name + " Resolved normal:", resolvedNormal.x, resolvedNormal.y);
             if (resolvedNormal.y < -0.5) {
-                if (!this.isGrounded) this._groundContactCount++;
+                this._groundContactCount++;
                 this._isGrounded = true;
                 console.log("Grounded! Contact count: " + this._groundContactCount);
             }
             if (resolvedNormal.y > 0.5) {
                 this.handleBumpCeiling();
+            }
+            if (resolvedNormal.x > 0.5 || resolvedNormal.x < -0.5) {
+                this.handleHitWall();
+            }
+        }
+        if (otherCollider.group === PHYSICS_GROUP.OBJECT) {
+            if (resolvedNormal.y < -0.5) {
+                this._groundContactCount++;
+                this._isGrounded = true;
+            }
+            if (resolvedNormal.y > 0.5) {
+                this.handleBumpCeiling();
+            }
+            if (resolvedNormal.x > 0.5 || resolvedNormal.x < -0.5) {
+                this.handleHitWall();
             }
         }
     }
@@ -119,7 +135,11 @@ export class PlayerController extends Component {
         const worldManifold = contact.getWorldManifold();
         const normal = worldManifold.normal;
 
-        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+        if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT) {
+            if (this._isHitWall) {
+                this._isHitWall = false;
+                return;
+            }
             this._groundContactCount--;
             if (this._groundContactCount <= 0) {
                 this._isGrounded = false;
@@ -152,6 +172,8 @@ export class PlayerController extends Component {
         }
         else if (state === PlayerState.SMALL) {
             this.changePlayerState(PlayerState.DEAD);
+            this._isDead = true;
+            this.setCollisonBox(false);
         }
 
     }
@@ -161,6 +183,13 @@ export class PlayerController extends Component {
             this.playerPhysics.requestBumpBack();
         }
 
+    }
+
+    private handleHitWall(): void {
+        if (this.playerPhysics) {
+            this.playerPhysics.requestHitBack();
+        }
+        this._isHitWall = true;
     }
 
     private setInvincible(): void {
@@ -208,6 +237,13 @@ export class PlayerController extends Component {
             if (!this.boxCollider) return;
             this.boxCollider.size.set(size.x, size.y);
             this.boxCollider.apply();
+        }, 0);
+    }
+
+    private setCollisonBox(enabled: boolean): void {
+        this.scheduleOnce(() => {
+            if (!this.boxCollider) return;
+            this.boxCollider.enabled = enabled;
         }, 0);
     }
 }

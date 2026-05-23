@@ -32,15 +32,20 @@
       {
         "index": 5,
         "name": "Item"
+      },
+      {
+        "index": 6,
+        "name": "Object"
       }
     ],
     "collisionMatrix": {
       "0": 24,
       "1": 62,
       "2": 14,
-      "3": 39,
-      "4": 35,
-      "5": 26
+      "3": 103,
+      "4": 99,
+      "5": 26,
+      "6": 24
     }
   },
   "custom_joint_texture_layouts": []

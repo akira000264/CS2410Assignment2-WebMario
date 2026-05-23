@@ -8,6 +8,7 @@ export class PlayerPhysics {
     private jumpHoldTime: number = 0;
     private _stompRequested: boolean = false;
     private _bumpBackRequested: boolean = false;
+    private _hitBackRequested: boolean = false;
 
     constructor(ctx: PlayerConfig) {
         this.playerConfig = ctx;
@@ -36,6 +37,12 @@ export class PlayerPhysics {
                 this.vx = Math.min(0, this.vx + this.playerConfig.friction * dt);
             }
         }
+
+        if (this._hitBackRequested) {
+            this.vx = this.vx * 0.05;
+            this._hitBackRequested = false;
+        }
+
         this.vx = Math.max(-this.playerConfig.maxSpeed, Math.min(this.vx, this.playerConfig.maxSpeed));
 
         // Vertical movement
@@ -95,6 +102,10 @@ export class PlayerPhysics {
 
     public requestBumpBack(): void {
         this._bumpBackRequested = true;
+    }
+
+    public requestHitBack(): void {
+        this._hitBackRequested = true;
     }
 
 }
