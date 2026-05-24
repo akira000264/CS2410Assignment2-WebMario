@@ -1,9 +1,10 @@
-import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType, IPhysics2DContact } from "cc";
+import { _decorator, Component, RigidBody2D, Vec2, Rect, BoxCollider2D, Contact2DType, IPhysics2DContact, PhysicsSystem2D, EPhysics2DDrawFlags, ERaycast2DType } from "cc";
 import { InputController, KeyAction } from "../core/InputController";
 import { PlayerConfig } from "./PlayerConfig";
 import { PlayerPhysics } from "../core/PlayerPhysics";
 import { PlayerAnimator, PlayerState } from "./PlayerAnimator";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
+import { GameEvents, GameEvent } from "../core/GameEvents";
 const { ccclass, property } = _decorator;
 
 @ccclass("PlayerController")
@@ -18,6 +19,15 @@ export class PlayerController extends Component {
     private _isDead: boolean = false;
     @property
     private invincibleDuration: number = 3.0; // 無敵時間（秒）
+
+    @property
+    deathY: number = -300;
+
+    @property
+    spawnX: number = 0;
+
+    @property
+    spawnY: number = 0;
 
     private _isInvincible: boolean = false;
     private _isHitWall: boolean = false;
@@ -35,6 +45,12 @@ export class PlayerController extends Component {
     playerAnimator: PlayerAnimator | null = null;
 
     onLoad() {
+        // Debug draw for physics
+        // PhysicsSystem2D.instance.debugDrawFlags = EPhysics2DDrawFlags.Aabb |
+        //     EPhysics2DDrawFlags.Pair |
+        //     EPhysics2DDrawFlags.CenterOfMass |
+        //     EPhysics2DDrawFlags.Joint |
+        //     EPhysics2DDrawFlags.Shape;
         if (!this.playerConfig) {
             console.warn("PlayerConfig is not assigned in PlayerController.");
             return;
@@ -63,7 +79,7 @@ export class PlayerController extends Component {
             return;
         }
         const actions = this.inputController.getActions();
-        const isGrounded = this.isGrounded();
+        const isGrounded = this.checkGrounded();
         const isJustJump = this.inputController.isJustPressed(KeyAction.JUMP);
 
         this.playerPhysics.update(dt, actions, isGrounded, isJustJump);
@@ -77,6 +93,11 @@ export class PlayerController extends Component {
             this.playerAnimator.tick(vx, vy, isGrounded);
         }
         this.inputController.tick();
+
+        if (this.node.worldPosition.y < this.deathY && !this._isDead) {
+            this.triggerDeath();
+            console.log("Player has fallen below deathY. Marking as dead.");
+        }
     }
 
     onDestroy() {
@@ -95,19 +116,20 @@ export class PlayerController extends Component {
             console.warn("Contact information is missing in onBeginContact.");
             return;
         }
+        if (otherCollider.sensor) return;
 
         const worldManifold = contact.getWorldManifold();
         const normal = worldManifold.normal;
         console.log("Normal:", normal.x, normal.y);
         const isColliderA = (selfCollider === contact.colliderA);
         const resolvedNormal = isColliderA ? normal : normal.clone().multiplyScalar(-1);
-        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+        if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT) {
             console.log("Contact with " + otherCollider.node.name + " Resolved normal:", resolvedNormal.x, resolvedNormal.y);
-            if (resolvedNormal.y < -0.5) {
-                this._groundContactCount++;
-                this._isGrounded = true;
-                console.log("Grounded! Contact count: " + this._groundContactCount);
-            }
+            // if (resolvedNormal.y < -0.5) {
+            //     this._groundContactCount++;
+            //     this._isGrounded = true;
+            //     console.log("Grounded! Contact count: " + this._groundContactCount);
+            // }
             if (resolvedNormal.y > 0.5) {
                 this.handleBumpCeiling();
             }
@@ -115,36 +137,33 @@ export class PlayerController extends Component {
                 this.handleHitWall();
             }
         }
-        if (otherCollider.group === PHYSICS_GROUP.OBJECT) {
-            if (resolvedNormal.y < -0.5) {
-                this._groundContactCount++;
-                this._isGrounded = true;
-            }
-            if (resolvedNormal.y > 0.5) {
-                this.handleBumpCeiling();
-            }
-            if (resolvedNormal.x > 0.5 || resolvedNormal.x < -0.5) {
-                this.handleHitWall();
-            }
+        else if (otherCollider.group === PHYSICS_GROUP.SPECIAL) {
+            // if (resolvedNormal.y < -0.5) {
+            //     this._groundContactCount++;
+            //     this._isGrounded = true;
+            //     console.log("Grounded! Contact count: " + this._groundContactCount);
+            // }
         }
+
     }
 
     onEndContact(selfCollider: BoxCollider2D, otherCollider: BoxCollider2D, contact: IPhysics2DContact | null) {
         if (!contact) return;
         console.log("End contact with " + otherCollider.node.name);
+        if (otherCollider.sensor) return;
         const worldManifold = contact.getWorldManifold();
         const normal = worldManifold.normal;
 
-        if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT) {
+        if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT || otherCollider.group === PHYSICS_GROUP.SPECIAL) {
             if (this._isHitWall) {
                 this._isHitWall = false;
                 return;
             }
-            this._groundContactCount--;
-            if (this._groundContactCount <= 0) {
-                this._isGrounded = false;
-                this._groundContactCount = 0;
-            }
+            // this._groundContactCount--;
+            // if (this._groundContactCount <= 0) {
+            //     this._isGrounded = false;
+            //     this._groundContactCount = 0;
+            // }
         }
     }
 
@@ -171,11 +190,35 @@ export class PlayerController extends Component {
             this.changePlayerState(PlayerState.SMALL);
         }
         else if (state === PlayerState.SMALL) {
-            this.changePlayerState(PlayerState.DEAD);
-            this._isDead = true;
-            this.setCollisonBox(false);
+            this.triggerDeath();
+            console.log("Player has taken damage and is now dead.");
         }
 
+    }
+
+    private triggerDeath(): void {
+        if (this._isDead) return;
+        this._isDead = true;
+        this.changePlayerState(PlayerState.DEAD);
+        this.setCollisonBox(false);
+
+        this.scheduleOnce(() => {
+            GameEvents.emit(GameEvent.PLAYER_DEAD, () => this.respawn());
+        }, 1.0);
+    }
+
+    private respawn(): void {
+        this._isDead = false;
+        this.node.setWorldPosition(this.spawnX, this.spawnY, 0);
+        this.changePlayerState(PlayerState.SMALL);
+        this.setCollisonBox(true);
+
+        if (this.playerPhysics) {
+            this.playerPhysics.forceStopX();
+        }
+        if (this.rigidBody) {
+            this.rigidBody.linearVelocity = Vec2.ZERO;
+        }
     }
 
     private handleBumpCeiling(): void {
@@ -226,11 +269,57 @@ export class PlayerController extends Component {
         return this._isGrounded;
     }
 
+    private checkGrounded(): boolean {
+        if (this._isDead) return false;
+        if (!this.boxCollider) return false;
+
+        const worldScale = this.node.worldScale;
+        const pos = this.node.worldPosition;
+
+        const worldHalfW = (this.boxCollider.size.x / 2) * Math.abs(worldScale.x);
+        const worldHalfH = (this.boxCollider.size.y / 2) * Math.abs(worldScale.y);
+        const offsetY = this.boxCollider.offset.y * Math.abs(worldScale.y);
+
+        const bottom = pos.y + offsetY - worldHalfH;
+        const inset = 0.5;
+        const feetRect = new Rect(
+            pos.x - worldHalfW,  // x
+            bottom - 2,           // y
+            (worldHalfW - inset) * 2,      // width
+            2                     // height
+        );
+
+        const hits = PhysicsSystem2D.instance.testAABB(feetRect);
+
+        return hits.some(c => {
+            if (c === this.boxCollider || c.sensor || c.group === PHYSICS_GROUP.ENEMY) return false;
+            const otherBox = c.worldAABB;
+            const isAbove = otherBox.yMax <= bottom + 0.1;
+            return isAbove;
+        });
+    }
     private updateBox(state: PlayerState): void {
         if (!this.boxCollider) return;
         const size = state === PlayerState.BIG
             ? this.bigColliderSize
             : this.smallColliderSize;
+
+        // If changing to big, check if there's room to grow. 
+        if (state === PlayerState.BIG) {
+            const heightDiff = this.bigColliderSize.y - this.smallColliderSize.y;
+            const pos = this.node.worldPosition;
+
+            const p1 = new Vec2(pos.x, pos.y);
+            const p2 = new Vec2(pos.x, pos.y + heightDiff);
+
+            const results = PhysicsSystem2D.instance.raycast(p1, p2, ERaycast2DType.Any);
+            const blocked = results.some(r => r.collider !== this.boxCollider);
+
+            // 有障礙的話就往下推
+            if (blocked) {
+                this.node.setWorldPosition(pos.x, pos.y - heightDiff, pos.z);
+            }
+        }
 
         this.boxCollider.size.set(size.x, size.y);
         this.scheduleOnce(() => {

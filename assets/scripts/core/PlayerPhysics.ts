@@ -86,6 +86,7 @@ export class PlayerPhysics {
             this.vy = 0;
             this.jumpHoldTime = 0;
         }
+
     }
 
     get getVx() {
@@ -106,6 +107,10 @@ export class PlayerPhysics {
 
     public requestHitBack(): void {
         this._hitBackRequested = true;
+    }
+
+    public forceStopX(): void {
+        this.vx = 0;
     }
 
 }

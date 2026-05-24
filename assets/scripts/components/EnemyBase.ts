@@ -1,6 +1,7 @@
-import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType, IPhysics2DContact } from "cc";
+import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType, IPhysics2DContact, instantiate, Prefab } from "cc";
 import { PlayerController } from "./PlayerController";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
+import { FloatingScore } from "./FloatingScore";
 const { ccclass, property } = _decorator;
 
 
@@ -14,6 +15,12 @@ export class EnemyBase extends Component {
 
     @property(BoxCollider2D)
     boxCollider: BoxCollider2D | null = null;
+
+    @property(Prefab)
+    floatingScorePrefab: Prefab | null = null;
+
+    @property
+    scoreValue: number = 100;
 
     protected _moveDir: number = -1;   // -1 = 向左, 1 = 向右
     protected _isDead: boolean = false;
@@ -78,7 +85,7 @@ export class EnemyBase extends Component {
     ): void {
         if (this._isDead || !contact) return;
 
-        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+        if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT) {
             const normal = contact.getWorldManifold().normal;
             if (Math.abs(normal.x) > 0.5) {
                 this._moveDir *= -1;
@@ -105,7 +112,6 @@ export class EnemyBase extends Component {
 
     protected onStomped(): void {
         this._isDead = true;
-
 
         if (this.rigidBody) {
             this.rigidBody.linearVelocity = Vec2.ZERO;

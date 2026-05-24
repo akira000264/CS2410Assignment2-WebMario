@@ -2,6 +2,7 @@ import { _decorator, Component, RigidBody2D, BoxCollider2D, Vec2, Contact2DType,
 import { PlayerController } from "./PlayerController";
 import { PlayerState } from "./PlayerAnimator";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
+import { GameEvents, GameEvent } from "../core/GameEvents";
 const { ccclass, property } = _decorator;
 
 @ccclass("Mushroom")
@@ -15,6 +16,9 @@ export class Mushroom extends Component {
 
     @property
     moveSpeed: number = 40;
+
+    @property
+    scoreValue: number = 500;
 
     private _moveDir: number = 1;
 
@@ -49,7 +53,7 @@ export class Mushroom extends Component {
 
         console.log(`Mushroom collided with ${otherCollider.node.name}`);
 
-        if (otherCollider.group === PHYSICS_GROUP.GROUND) {
+        if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT) {
             const normal = contact.getWorldManifold().normal;
             if (Math.abs(normal.x) > 0.5) {
                 this._moveDir *= -1;
@@ -68,6 +72,7 @@ export class Mushroom extends Component {
                 contact.disabled = true;
             }
             player.changePlayerState(PlayerState.BIG);
+            GameEvents.emit(GameEvent.ADD_SCORE, this.scoreValue);
             this.scheduleOnce(() => {
                 this.node.destroy();
             }, 0);

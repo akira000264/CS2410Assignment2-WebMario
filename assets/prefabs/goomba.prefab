@@ -42,7 +42,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 217.626,
+      "x": -151.458,
       "y": -160.297,
       "z": 0
     },
@@ -60,7 +60,7 @@
       "z": 1
     },
     "_mobility": 0,
-    "_layer": 33554432,
+    "_layer": 1073741824,
     "_euler": {
       "__type__": "cc.Vec3",
       "x": 0,
@@ -114,7 +114,7 @@
       "z": 1
     },
     "_mobility": 0,
-    "_layer": 33554432,
+    "_layer": 1073741824,
     "_euler": {
       "__type__": "cc.Vec3",
       "x": 0,
@@ -164,7 +164,7 @@
       "z": 1
     },
     "_mobility": 0,
-    "_layer": 33554432,
+    "_layer": 1073741824,
     "_euler": {
       "__type__": "cc.Vec3",
       "x": 0,
@@ -445,6 +445,11 @@
     "boxCollider": {
       "__id__": 18
     },
+    "floatingScorePrefab": {
+      "__uuid__": "6cb8f556-79bc-4e11-a91b-915ede3dcd76",
+      "__expectedType__": "cc.Prefab"
+    },
+    "scoreValue": 100,
     "animation": {
       "__id__": 11
     },
@@ -464,6 +469,7 @@
       "__id__": 0
     },
     "fileId": "94y3gCP/9KF5r/EB2yBvEo",
+    "instance": null,
     "targetOverrides": null
   }
 ]

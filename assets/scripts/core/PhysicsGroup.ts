@@ -6,4 +6,5 @@ export const PHYSICS_GROUP = {
     INVINCIBLE: 1 << 4,
     ITEM: 1 << 5,
     OBJECT: 1 << 6,
+    SPECIAL: 1 << 7
 };

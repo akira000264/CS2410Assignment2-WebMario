@@ -1,5 +1,7 @@
-import { _decorator, Animation, IPhysics2DContact } from "cc";
+import { _decorator, Animation, IPhysics2DContact, instantiate } from "cc";
 import { EnemyBase } from "./EnemyBase";
+import { GameEvents, GameEvent } from "../core/GameEvents";
+import { FloatingScore } from "./FloatingScore";
 const { ccclass, property } = _decorator;
 
 @ccclass("Goomba")
@@ -31,10 +33,24 @@ export class Goomba extends EnemyBase {
     protected onStomped(): void {
         this._isDead = true;
         this.unscheduleAllCallbacks();
+        GameEvents.emit(GameEvent.ADD_SCORE, this.scoreValue);
         if (this.rigidBody) {
             this.rigidBody.linearVelocity.x = 0;
         }
+        if (this.floatingScorePrefab) {
+            const scoreNode = instantiate(this.floatingScorePrefab);
+            if (this.node.parent) {
+                this.node.parent.addChild(scoreNode);
+                scoreNode.setPosition(this.node.position);
+                const floatingScore = scoreNode.getComponent(FloatingScore);
+                if (floatingScore) {
+                    floatingScore.show(this.scoreValue);
+                } else {
+                    console.warn("FloatingScore component not found on floatingScorePrefab.");
+                }
+            }
 
+        }
         if (this.animation) {
             this.animation.play("dead");
             this.scheduleOnce(() => {
