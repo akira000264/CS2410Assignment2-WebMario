@@ -7,4 +7,6 @@ export enum GameEvent {
     ADD_SCORE = "add_score",
     PLAYER_RESPAWN = "player_respawn",
     TIME_UP = "time_up",
+    GOAL_REACHED = "goal_reached",
+    GOAL_SCORE_DONE = "goal_score_done",
 }

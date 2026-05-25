@@ -1,6 +1,7 @@
 import { _decorator, Component, BoxCollider2D, Contact2DType, IPhysics2DContact, director } from "cc";
 import { PlayerController } from "./PlayerController";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
+import { GameEvents, GameEvent } from "../core/GameEvents";
 const { ccclass, property } = _decorator;
 
 @ccclass("Goal")
@@ -18,6 +19,7 @@ export class Goal extends Component {
         if (this.boxCollider) {
             this.boxCollider.on(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
         }
+        GameEvents.on(GameEvent.GOAL_SCORE_DONE, this.onGoalScoreDone, this);
     }
 
     onDestroy() {
@@ -39,12 +41,15 @@ export class Goal extends Component {
     }
 
     private onGoalReached(): void {
-        console.log("Goal reached! Loading next scene: " + this.nextScene);
-        this.scheduleOnce(() => {
-            director.loadScene(this.nextScene);
-        }, 10.0);
+        GameEvents.emit(GameEvent.GOAL_REACHED);
     }
 
+    private onGoalScoreDone(): void {
+        console.log("Goal score done! Loading next scene: " + this.nextScene);
+        this.scheduleOnce(() => {
+            director.loadScene(this.nextScene);
+        }, 5.0);
+    }
 
 
 }

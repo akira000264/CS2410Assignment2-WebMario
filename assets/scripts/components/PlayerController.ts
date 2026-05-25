@@ -17,6 +17,8 @@ export class PlayerController extends Component {
     private _groundContactCount: number = 0;
 
     private _isDead: boolean = false;
+
+    private _isFrozen: boolean = false;
     @property
     private invincibleDuration: number = 3.0; // 無敵時間（秒）
 
@@ -67,11 +69,19 @@ export class PlayerController extends Component {
 
         console.log("PlayerController loaded. Initial grounded state: " + this._isGrounded);
         this.updateBox(this.playerAnimator ? this.playerAnimator.curPlayerState : PlayerState.SMALL);
+        GameEvents.on(GameEvent.GOAL_REACHED, this.freeze, this);
 
         //just for test
         // this.scheduleOnce(() => {
         //     this.changePlayerState(PlayerState.BIG);
         // }, 5);
+    }
+
+    start() {
+        if (this.inputController) {
+            this.inputController.wakeUp();
+        }
+        this._isFrozen = false;
     }
 
     update(dt: number) {
@@ -84,7 +94,7 @@ export class PlayerController extends Component {
 
         this.playerPhysics.update(dt, actions, isGrounded, isJustJump);
 
-        const vx = this.playerPhysics.getVx;
+        const vx = this._isFrozen ? 0 : this.playerPhysics.getVx;
         const vy = this.playerPhysics.getVy;
 
         this.rigidBody.linearVelocity = new Vec2(vx, vy);
@@ -178,6 +188,13 @@ export class PlayerController extends Component {
         if (this.playerPhysics) {
             this.playerPhysics.requestStomp();
         }
+    }
+
+    public freeze() {
+        if (this.inputController) {
+            this.inputController.snooze();
+        }
+        this._isFrozen = true;
     }
 
     public takeDamage(): void {

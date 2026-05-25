@@ -9,7 +9,7 @@ export enum KeyAction {
 }
 
 export class InputController {
-
+    private _snooze = false;
     private _currentAction: KeyAction = KeyAction.NONE;
     private _justPressed: KeyAction = KeyAction.NONE;
     private _onKeyDownBound = (e: EventKeyboard) => this.onKeyDown(e);
@@ -25,6 +25,16 @@ export class InputController {
         input.off(Input.EventType.KEY_UP, this._onKeyUpBound, this);
     }
 
+    public wakeUp() {
+        if (this._snooze) {
+            this._snooze = false;
+        }
+    }
+
+    public snooze() {
+        this._snooze = true;
+    }
+
     private onKeyDown(event: EventKeyboard) {
         const action = this.keyToAction(event.keyCode);
         this._currentAction |= action;
@@ -36,6 +46,9 @@ export class InputController {
     }
 
     private keyToAction(keyCode: KeyCode): KeyAction {
+        if (this._snooze) {
+            return KeyAction.NONE;
+        }
         switch (keyCode) {
             case KeyCode.KEY_A:
             case KeyCode.ARROW_LEFT:

@@ -14,6 +14,9 @@ export class GameManager extends Component {
     @property(Label)
     timerLabel: Label | null = null;
 
+    @property(Label)
+    finalScoreLabel: Label | null = null;
+
     @property
     initLives: number = 3;
 
@@ -25,8 +28,11 @@ export class GameManager extends Component {
 
     private _lives: number = 3;
     private _score: number = 0;
+    private _finalScore: number = 0;
     private _time: number = 300;
     private _timerRunning: boolean = true;
+    private _isGoalCounting: boolean = false;
+    private _scoreTimer: number = 0;
 
     onLoad() {
         this._lives = this.initLives;
@@ -36,6 +42,11 @@ export class GameManager extends Component {
         GameEvents.on(GameEvent.PLAYER_DEAD, this.onPlayerDead, this);
         GameEvents.on(GameEvent.ADD_SCORE, this.onAddScore, this);
         GameEvents.on(GameEvent.TIME_UP, this.onTimeUp, this);
+        GameEvents.on(GameEvent.GOAL_REACHED, this.onGoalReached, this);
+
+        if (this.finalScoreLabel) {
+            this.finalScoreLabel.node.active = false;
+        }
 
         this.updateUI();
     }
@@ -44,16 +55,33 @@ export class GameManager extends Component {
         GameEvents.off(GameEvent.PLAYER_DEAD, this.onPlayerDead, this);
         GameEvents.off(GameEvent.ADD_SCORE, this.onAddScore, this);
         GameEvents.off(GameEvent.TIME_UP, this.onTimeUp, this);
+        GameEvents.off(GameEvent.GOAL_REACHED, this.onGoalReached, this);
     }
 
     update(dt: number) {
-        if (!this._timerRunning) return;
-
-        this._time -= dt;
-        if (this._time <= 0) {
-            this._time = 0;
-            this._timerRunning = false;
-            GameEvents.emit(GameEvent.TIME_UP);
+        // if (!this._timerRunning) return;
+        if (this._timerRunning) {
+            this._time -= dt;
+            if (this._time <= 0) {
+                this._time = 0;
+                this._timerRunning = false;
+                GameEvents.emit(GameEvent.TIME_UP);
+            }
+        }
+        if (this._isGoalCounting) {
+            if (this._time <= 0) {
+                this._isGoalCounting = false;
+                GameEvents.emit(GameEvent.GOAL_SCORE_DONE);
+                this._finalScore = this._score + Math.ceil(this._time) * 50;
+                if (this.finalScoreLabel) {
+                    this.finalScoreLabel.string = `FINALSCORE\n${String(this._finalScore).padStart(6, "0")}`;
+                    this.finalScoreLabel.node.active = true;
+                }
+                this.updateTimerLabel();
+                return;
+            }
+            this._time -= 1;
+            this.onAddScore(50);
         }
         this.updateTimerLabel();
     }
@@ -81,6 +109,12 @@ export class GameManager extends Component {
     private onTimeUp(): void {
         // 時間到視同死亡
         GameEvents.emit(GameEvent.PLAYER_DEAD, () => { });
+    }
+
+    private onGoalReached(): void {
+        this.stopTimer();
+        this._isGoalCounting = true;
+        console.log("Goal reached! Starting goal score counting.");
     }
 
     public stopTimer(): void {
