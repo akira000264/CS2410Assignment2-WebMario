@@ -1,6 +1,7 @@
 import { _decorator, Component, BoxCollider2D, Contact2DType, IPhysics2DContact, Animation } from "cc";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 import { GameEvents, GameEvent } from "../core/GameEvents";
+import { AudioManager, SFX } from "./AudioManager";
 const { ccclass, property } = _decorator;
 
 @ccclass("Coin")
@@ -41,6 +42,7 @@ export class Coin extends Component {
 
         contact.disabled = true;
         GameEvents.emit(GameEvent.ADD_SCORE, this.score);
+        AudioManager.instance?.playSFX(SFX.COIN);
 
         this.scheduleOnce(() => this.node.destroy(), 0);
     }

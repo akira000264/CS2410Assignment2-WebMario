@@ -9,6 +9,7 @@ export enum GameEvent {
     TIME_UP = "time_up",
     GOAL_REACHED = "goal_reached",
     GOAL_SCORE_DONE = "goal_score_done",
+    GAME_OVER = "game_over",
 }
 
 export function clearAllGameEvents() {

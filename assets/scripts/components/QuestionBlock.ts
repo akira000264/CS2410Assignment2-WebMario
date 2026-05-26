@@ -3,6 +3,7 @@ import { PlayerController } from "./PlayerController";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 import { Mushroom } from "./Mashroom";
 import { resolveNormal } from "../core/Helper";
+import { AudioManager, SFX } from "./AudioManager";
 const { ccclass, property } = _decorator;
 
 export enum SpawnItemType {
@@ -99,6 +100,12 @@ export class QuestionBlock extends Component {
             const dir = playerX > blockX ? -1 : 1;
             const mushroom = item.getComponent("Mushroom") as Mushroom | null;
             mushroom?.setMoveDir(dir);
+            if (mushroom) {
+                AudioManager.instance?.playSFX(SFX.POWER_UP_APPEAR);
+            }
+        }
+        else if (this.spawnWhat === SpawnItemType.COIN) {
+            AudioManager.instance?.playSFX(SFX.COIN);
         }
 
         this.scheduleOnce(() => {

@@ -3,6 +3,7 @@ import { PlayerController } from "./PlayerController";
 import { PlayerState } from "./PlayerAnimator";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 import { GameEvents, GameEvent } from "../core/GameEvents";
+import { AudioManager, SFX } from "./AudioManager";
 const { ccclass, property } = _decorator;
 
 @ccclass("Mushroom")
@@ -72,6 +73,7 @@ export class Mushroom extends Component {
                 contact.disabled = true;
             }
             player.changePlayerState(PlayerState.BIG);
+            AudioManager.instance?.playSFX(SFX.POWER_UP);
             GameEvents.emit(GameEvent.ADD_SCORE, this.scoreValue);
             this.scheduleOnce(() => {
                 this.node.destroy();

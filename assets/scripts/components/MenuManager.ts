@@ -1,8 +1,12 @@
 import { _decorator, Component, director, input, Input, EventKeyboard } from "cc";
+import { AudioManager } from "./AudioManager";
 const { ccclass, property } = _decorator;
 
 @ccclass("MenuManager")
 export class MenuManager extends Component {
+
+    @property
+    isGameOver: boolean = false;
 
     @property
     gameScene: string = "MapSelection";
@@ -11,6 +15,18 @@ export class MenuManager extends Component {
 
     onLoad() {
         input.on(Input.EventType.KEY_DOWN, this._onKeyDown, this);
+    }
+
+    start() {
+        const am = AudioManager.instance;
+        if (am) {
+            if (this.isGameOver) {
+                am.playBGM(am.bgmGameOver, true);
+            } else {
+                am.playBGM(am.bgm1, true);
+            }
+
+        }
     }
 
     onDestroy() {

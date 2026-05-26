@@ -1,5 +1,7 @@
 import { _decorator, Component, director, input, Input, Button } from "cc";
+import { AudioManager } from "./AudioManager";
 const { ccclass, property } = _decorator;
+
 
 @ccclass("LevelSelectManager")
 export class LevelSelectManager extends Component {
@@ -23,6 +25,13 @@ export class LevelSelectManager extends Component {
 
     onDestroy() {
 
+    }
+
+    start() {
+        const am = AudioManager.instance;
+        if (am) {
+            am.playBGM(am.bgm1, true);
+        }
     }
 
     private onLevel1Click(): void {

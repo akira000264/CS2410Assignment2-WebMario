@@ -1,9 +1,19 @@
 import { _decorator, Component, Label, director } from "cc";
 import { GameEvents, GameEvent, clearAllGameEvents } from "../core/GameEvents";
+import { AudioManager } from "./AudioManager";
 const { ccclass, property } = _decorator;
+
+export enum GameStage {
+    WORLD_1_1,
+    WORLD_1_2,
+
+}
 
 @ccclass("GameManager")
 export class GameManager extends Component {
+
+    @property
+    currentStage: GameStage = GameStage.WORLD_1_1;
 
     @property(Label)
     livesLabel: Label | null = null;
@@ -51,6 +61,16 @@ export class GameManager extends Component {
         this.updateUI();
     }
 
+    start() {
+        const audioManager = AudioManager.instance;
+        if (this.currentStage === GameStage.WORLD_1_1) {
+            audioManager.playBGM(audioManager.bgm2);
+        }
+        else if (this.currentStage === GameStage.WORLD_1_2) {
+            audioManager.playBGM(audioManager.bgm3);
+        }
+    }
+
     onDestroy() {
         clearAllGameEvents();
     }
@@ -90,6 +110,7 @@ export class GameManager extends Component {
         if (this._lives <= 0) {
             this.scheduleOnce(() => {
                 director.loadScene(this.gameOverScene);
+                GameEvents.emit(GameEvent.GAME_OVER);
             }, 1.5);
         } else {
             this.scheduleOnce(() => {

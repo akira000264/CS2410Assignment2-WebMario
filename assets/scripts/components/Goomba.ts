@@ -2,6 +2,7 @@ import { _decorator, Animation, IPhysics2DContact, instantiate } from "cc";
 import { EnemyBase } from "./EnemyBase";
 import { GameEvents, GameEvent } from "../core/GameEvents";
 import { FloatingScore } from "./FloatingScore";
+import { AudioManager, SFX } from "./AudioManager";
 const { ccclass, property } = _decorator;
 
 @ccclass("Goomba")
@@ -33,6 +34,7 @@ export class Goomba extends EnemyBase {
     protected onStomped(): void {
         this._isDead = true;
         this.unscheduleAllCallbacks();
+        AudioManager.instance?.playSFX(SFX.STOMP);
         GameEvents.emit(GameEvent.ADD_SCORE, this.scoreValue);
         if (this.rigidBody) {
             this.rigidBody.linearVelocity.x = 0;

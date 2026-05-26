@@ -222,7 +222,7 @@ export class PlayerController extends Component {
 
         this.scheduleOnce(() => {
             GameEvents.emit(GameEvent.PLAYER_DEAD, () => this.respawn());
-        }, 1.0);
+        }, 0.2);
     }
 
     private respawn(): void {

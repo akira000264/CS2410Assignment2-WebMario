@@ -37,7 +37,7 @@ export class HiddenBlock extends QuestionBlock {
         const playerTopY = otherAABB.y + otherAABB.height;
         const player = otherCollider.getComponent(PlayerController);
         const vy = player?.rigidBody?.linearVelocity.y ?? 0;
-        const threshold = 2;
+        const threshold = 6;
 
         const overlapLeft = Math.max(blockAABB.x, otherAABB.x);
         const overlapRight = Math.min(blockAABB.x + blockAABB.width, otherAABB.x + otherAABB.width);
