@@ -2,6 +2,7 @@ import { _decorator, Component, BoxCollider2D, Contact2DType, IPhysics2DContact,
 import { PlayerController } from "./PlayerController";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 import { Mushroom } from "./Mashroom";
+import { resolveNormal } from "../core/Helper";
 const { ccclass, property } = _decorator;
 
 export enum SpawnItemType {
@@ -30,7 +31,7 @@ export class QuestionBlock extends Component {
     @property(BoxCollider2D)
     boxCollider: BoxCollider2D | null = null;
 
-    private _triggered: boolean = false;
+    protected _triggered: boolean = false;
 
     onLoad() {
         const animations = this.blockAnimation?.clips.map(clip => clip.name) ?? [];
@@ -51,7 +52,7 @@ export class QuestionBlock extends Component {
         }
     }
 
-    private onBeginContact(
+    protected onBeginContact(
         selfCollider: BoxCollider2D,
         otherCollider: BoxCollider2D,
         contact: IPhysics2DContact | null
@@ -59,13 +60,13 @@ export class QuestionBlock extends Component {
         if (this._triggered || !contact) return;
         if (otherCollider.group !== PHYSICS_GROUP.PLAYER) return;
 
-        const normal = contact.getWorldManifold().normal;
+        const normal = resolveNormal(selfCollider, contact);
         if (normal.y < 0.5) return;
 
         this.trigger(otherCollider.getComponent(PlayerController));
     }
 
-    private trigger(player: PlayerController | null): void {
+    protected trigger(player: PlayerController | null): void {
         this._triggered = true;
         this.playBumpTween();
         this.spawnItem(player);

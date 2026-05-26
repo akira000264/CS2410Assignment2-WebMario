@@ -10,3 +10,9 @@ export enum GameEvent {
     GOAL_REACHED = "goal_reached",
     GOAL_SCORE_DONE = "goal_score_done",
 }
+
+export function clearAllGameEvents() {
+    Object.values(GameEvent).forEach(event => {
+        GameEvents.targetOff(event);
+    });
+}

@@ -1,25 +1,25 @@
 {
-    "activeFile": "assets/maps/map1-1.tmx",
+    "activeFile": "assets/maps/map1-2.tmx",
     "expandedProjectPaths": [
+        "assets",
         "assets/maps",
-        ".",
-        "assets"
+        "."
     ],
     "fileStates": {
         "assets/maps/map1-1.tmx": {
             "scale": 1.5,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 361.66666666666663,
-                "y": 141.33333333333331
+                "x": 919.6666666666665,
+                "y": 255.66666666666663
             }
         },
         "assets/maps/map1-2.tmx": {
-            "scale": 1.5,
-            "selectedLayer": 1,
+            "scale": 3,
+            "selectedLayer": 0,
             "viewCenter": {
-                "x": 112.33333333333331,
-                "y": 590.6666666666666
+                "x": 623.1666666666666,
+                "y": 178.66666666666669
             }
         },
         "assets/maps/tileset.tsx": {
@@ -41,7 +41,7 @@
     "project": "mario.tiled-project",
     "recentFiles": [
         "assets/maps/tileset.tsx",
-        "assets/maps/map1-2.tmx",
-        "assets/maps/map1-1.tmx"
+        "assets/maps/map1-1.tmx",
+        "assets/maps/map1-2.tmx"
     ]
 }

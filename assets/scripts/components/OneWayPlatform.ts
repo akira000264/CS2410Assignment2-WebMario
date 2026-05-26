@@ -1,6 +1,6 @@
 import { _decorator, Component, BoxCollider2D, Contact2DType, IPhysics2DContact } from "cc";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
-
+import { resolveNormal } from "../core/Helper";
 const { ccclass, property } = _decorator;
 
 @ccclass("OneWayPlatform")
@@ -35,8 +35,8 @@ export class OneWayPlatform extends Component {
             return;
         }
 
-        const normal = contact.getWorldManifold().normal;
-        if (normal.y < -0.5 || normal.x > 0.5 || normal.x < -0.5) {
+        const normal = resolveNormal(selfCollider, contact);
+        if (normal.y > 0.5 || normal.x > 0.5 || normal.x < -0.5) {
             contact.disabled = true;
             console.log("OneWayPlatform: Contact disabled for player moving up through platform");
         }

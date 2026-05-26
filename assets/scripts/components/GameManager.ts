@@ -1,5 +1,5 @@
 import { _decorator, Component, Label, director } from "cc";
-import { GameEvents, GameEvent } from "../core/GameEvents";
+import { GameEvents, GameEvent, clearAllGameEvents } from "../core/GameEvents";
 const { ccclass, property } = _decorator;
 
 @ccclass("GameManager")
@@ -52,10 +52,7 @@ export class GameManager extends Component {
     }
 
     onDestroy() {
-        GameEvents.off(GameEvent.PLAYER_DEAD, this.onPlayerDead, this);
-        GameEvents.off(GameEvent.ADD_SCORE, this.onAddScore, this);
-        GameEvents.off(GameEvent.TIME_UP, this.onTimeUp, this);
-        GameEvents.off(GameEvent.GOAL_REACHED, this.onGoalReached, this);
+        clearAllGameEvents();
     }
 
     update(dt: number) {

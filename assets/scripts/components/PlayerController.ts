@@ -112,6 +112,7 @@ export class PlayerController extends Component {
 
     onDestroy() {
         if (this.inputController) {
+            console.log("Destroying PlayerController and its InputController.");
             this.inputController.destroy();
         }
         if (this.boxCollider) {

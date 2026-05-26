@@ -2,6 +2,7 @@ import { _decorator, Component, RigidBody2D, Vec2, BoxCollider2D, Contact2DType,
 import { PlayerController } from "./PlayerController";
 import { PHYSICS_GROUP } from "../core/PhysicsGroup";
 import { FloatingScore } from "./FloatingScore";
+import { resolveNormal } from "../core/Helper";
 const { ccclass, property } = _decorator;
 
 
@@ -64,7 +65,7 @@ export class EnemyBase extends Component {
             const player = otherCollider.node.getComponent(PlayerController);
             if (!player) return;
 
-            const normal = contact.getWorldManifold().normal;
+            const normal = resolveNormal(selfCollider, contact);
 
             if (player.isInvincible && normal.y >= -0.5) {
                 contact.disabled = true;
@@ -86,7 +87,7 @@ export class EnemyBase extends Component {
         if (this._isDead || !contact) return;
 
         if (otherCollider.group === PHYSICS_GROUP.GROUND || otherCollider.group === PHYSICS_GROUP.OBJECT) {
-            const normal = contact.getWorldManifold().normal;
+            const normal = resolveNormal(selfCollider, contact);
             if (Math.abs(normal.x) > 0.5) {
                 this._moveDir *= -1;
             }
@@ -100,7 +101,7 @@ export class EnemyBase extends Component {
                 return;
             }
 
-            const normal = contact.getWorldManifold().normal;
+            const normal = resolveNormal(selfCollider, contact);
             console.log(`[Goomba] contact with player. Normal: (${normal.x.toFixed(2)}, ${normal.y.toFixed(2)})`);
 
             if (normal.y < -0.5) {
@@ -118,4 +119,7 @@ export class EnemyBase extends Component {
         }
         this.node.destroy();
     }
+
+
 }
+
