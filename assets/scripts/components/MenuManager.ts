@@ -15,6 +15,7 @@ export class MenuManager extends Component {
 
     onLoad() {
         input.on(Input.EventType.KEY_DOWN, this._onKeyDown, this);
+        input.on(Input.EventType.MOUSE_DOWN, this._onKeyDown, this);
     }
 
     start() {
@@ -31,6 +32,7 @@ export class MenuManager extends Component {
 
     onDestroy() {
         input.off(Input.EventType.KEY_DOWN, this._onKeyDown, this);
+        input.off(Input.EventType.MOUSE_DOWN, this._onKeyDown, this);
     }
 
     private onAnyKey(): void {
