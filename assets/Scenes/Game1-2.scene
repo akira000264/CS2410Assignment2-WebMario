@@ -206,7 +206,7 @@
       "__id__": 32
     },
     "initLives": 3,
-    "timeLimit": 300,
+    "timeLimit": 100,
     "gameOverScene": "GameOver",
     "_id": "69UYUz91VJo4x0sSp9fnJW"
   },

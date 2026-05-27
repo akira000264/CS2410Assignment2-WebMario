@@ -125,8 +125,8 @@ export class GameManager extends Component {
     }
 
     private onTimeUp(): void {
-        // 時間到視同死亡
-        GameEvents.emit(GameEvent.PLAYER_DEAD, () => { });
+        GameEvents.emit(GameEvent.GAME_OVER);
+        director.loadScene(this.gameOverScene);
     }
 
     private onGoalReached(): void {
